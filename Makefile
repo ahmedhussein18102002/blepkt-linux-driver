@@ -18,3 +18,6 @@ build/test-regs: tests/test_regs.c model/ble_bits.c model/reg_model.c model/reg_
 test-regs: build/test-regs
 	./build/test-regs
 test: test-model test-regs
+.PHONY: modules
+modules: hello
+	$(MAKE) -C $(KDIR) M=$(CURDIR)/driver W=1 modules
