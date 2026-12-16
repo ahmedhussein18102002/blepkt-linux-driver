@@ -21,3 +21,11 @@ test: test-model test-regs
 .PHONY: modules
 modules: hello
 	$(MAKE) -C $(KDIR) M=$(CURDIR)/driver W=1 modules
+.PHONY: userspace
+USER_CC ?= $(CC)
+USER_LDFLAGS ?=
+build/blepktctl: tools/blepktctl.c include/blepkt_uapi.h | build
+	$(USER_CC) $(CFLAGS) -Iinclude -o $@ tools/blepktctl.c $(USER_LDFLAGS)
+build/test-driver: tests/test_driver.c include/blepkt_uapi.h | build
+	$(USER_CC) $(CFLAGS) -Iinclude -o $@ tests/test_driver.c $(USER_LDFLAGS)
+userspace: build/blepktctl build/test-driver
