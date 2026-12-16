@@ -12,3 +12,9 @@ build/libble.so: model/ble_bits.c model/ble_bits.h | build
 	$(CC) $(CFLAGS) -std=c11 -shared -fPIC -o $@ model/ble_bits.c
 test-model: build/libble.so
 	python3 tests/test_model.py
+.PHONY: test-regs test
+build/test-regs: tests/test_regs.c model/ble_bits.c model/reg_model.c model/reg_model.h include/blepkt_regs.h model/ble_bits.h | build
+	$(CC) $(CFLAGS) -std=c11 -Imodel -Iinclude -o $@ tests/test_regs.c model/ble_bits.c model/reg_model.c
+test-regs: build/test-regs
+	./build/test-regs
+test: test-model test-regs
