@@ -1,0 +1,11 @@
+/* Include in board DTS after PS FPGA boot bitstream integration.
+ * Confirm board's GIC and AMBA labels and Vivado Address Editor first. */
+&amba {
+    blepkt@43c00000 {
+        compatible = "example,blepkt-v1";
+        reg = <0x43c00000 0x1000>;
+        interrupt-parent = <&intc>;
+        interrupts = <0 29 4>;
+        status = "okay";
+    };
+};

@@ -34,3 +34,7 @@ test-rtl:
 	python3 tests/test_rtl.py
 rtl-vectors:
 	python3 tests/test_rtl.py --generate-only
+.PHONY: test-axi
+test-axi: | build
+	iverilog -g2012 -Wall -s tb_axi -o build/tb_axi rtl/blepkt_core.v rtl/blepkt_axi_lite.v tests/tb_axi.sv
+	vvp build/tb_axi
