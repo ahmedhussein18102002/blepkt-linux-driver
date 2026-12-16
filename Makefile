@@ -29,3 +29,8 @@ build/blepktctl: tools/blepktctl.c include/blepkt_uapi.h | build
 build/test-driver: tests/test_driver.c include/blepkt_uapi.h | build
 	$(USER_CC) $(CFLAGS) -Iinclude -o $@ tests/test_driver.c $(USER_LDFLAGS)
 userspace: build/blepktctl build/test-driver
+.PHONY: test-rtl rtl-vectors
+test-rtl:
+	python3 tests/test_rtl.py
+rtl-vectors:
+	python3 tests/test_rtl.py --generate-only
