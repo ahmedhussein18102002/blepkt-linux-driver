@@ -26,8 +26,8 @@ USER_CC ?= $(CC)
 USER_LDFLAGS ?=
 build/blepktctl: tools/blepktctl.c include/blepkt_uapi.h | build
 	$(USER_CC) $(CFLAGS) -Iinclude -o $@ tools/blepktctl.c $(USER_LDFLAGS)
-build/test-driver: tests/test_driver.c include/blepkt_uapi.h | build
-	$(USER_CC) $(CFLAGS) -Iinclude -o $@ tests/test_driver.c $(USER_LDFLAGS)
+build/test-driver: tests/test_driver.c include/blepkt_uapi.h model/ble_bits.c model/ble_bits.h | build
+	$(USER_CC) $(CFLAGS) -Iinclude -Imodel -o $@ tests/test_driver.c model/ble_bits.c $(USER_LDFLAGS)
 userspace: build/blepktctl build/test-driver
 .PHONY: test-rtl rtl-vectors
 test-rtl:
@@ -38,3 +38,13 @@ rtl-vectors:
 test-axi: | build
 	iverilog -g2012 -Wall -s tb_axi -o build/tb_axi rtl/blepkt_core.v rtl/blepkt_axi_lite.v tests/tb_axi.sv
 	vvp build/tb_axi
+.PHONY: test-installer check-host
+test-installer:
+	python3 tests/test_installer.py
+check-host: test userspace rtl-vectors test-installer
+	bash -n vm/run_qemu.sh
+	python3 -m py_compile model/ble_model.py tests/test_model.py tests/test_rtl.py qemu/install.py qemu/test_qtest.py
+.PHONY: test-initramfs
+test-initramfs:
+	python3 tests/test_initramfs.py
+check-host: test-initramfs

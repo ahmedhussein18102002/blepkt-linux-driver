@@ -79,6 +79,9 @@ def main():
             frame=process(0,ch,seed,p)[1]
             cases.extend([(0,ch,seed,p),(1,ch,seed,frame),
                           (1,ch,seed,bytes([frame[0]^1])+frame[1:])])
+    for ch in (0, 37, 39):
+        frame=process(0,ch,0x555555,b"xyz")[1]
+        cases.append((1,ch,0x555555,frame[:-1]+bytes([frame[-1]^1])))
     cases.extend([(0,40,0,b""),(0,0,1<<24,b""),(2,0,0,b""),(1,0,0,b"xx"),(0,0,0,bytes(258))])
     tb=build/"tb_core.sv"
     tb.write_text(PREFIX+"".join(job(*case) for case in cases)+

@@ -9,6 +9,7 @@
 #include <linux/kref.h>
 #include <linux/mutex.h>
 #include <linux/slab.h>
+#include <linux/string.h>
 #include <linux/interrupt.h>
 #include <linux/completion.h>
 #include <linux/workqueue.h>
@@ -312,6 +313,7 @@ static void bp_remove(struct platform_device *pdev)
 	struct blepkt_dev *d = platform_get_drvdata(pdev);
 
 	misc_deregister(&d->misc);
+	platform_set_drvdata(pdev, NULL);
 	mutex_lock(&d->lock);
 	d->dead = true;
 	bp_quiesce(d);

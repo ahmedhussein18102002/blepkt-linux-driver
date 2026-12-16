@@ -13,7 +13,7 @@ SIM=${SIM:-1}
 IMAGE=${IMAGE:-$KDIR/arch/arm64/boot/Image}
 make modules KDIR="$KDIR" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE"
 mkdir -p build
-"${CROSS_COMPILE}gcc" -Wall -Wextra -Werror -O2 -static -Iinclude tests/test_driver.c -o build/test-driver-arm64
+"${CROSS_COMPILE}gcc" -Wall -Wextra -Werror -O2 -static -Iinclude -Imodel tests/test_driver.c model/ble_bits.c -o build/test-driver-arm64
 "${CROSS_COMPILE}gcc" -Wall -Wextra -Werror -O2 -static -Iinclude tools/blepktctl.c -o build/blepktctl-arm64
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
@@ -40,7 +40,7 @@ echo BLEPKT_VM_PASS
 poweroff -f
 INIT
 chmod +x "$root/init"
-(cd "$root"; find . -print0 | cpio --null -o -H newc --quiet) | gzip -c > build/initramfs.cpio.gz
+python3 vm/mkinitramfs.py "$root" build/initramfs.cpio.gz
 timeout 120 "$QEMU" -machine virt,gic-version=2 -cpu cortex-a57 -smp 2 -m 512M \
     -nographic -no-reboot -kernel "$IMAGE" -initrd build/initramfs.cpio.gz \
     -append "console=ttyAMA0 rdinit=/init panic=1" 2>&1 | tee build/qemu-sim"$SIM".log

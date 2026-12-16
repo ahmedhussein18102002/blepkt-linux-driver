@@ -48,14 +48,14 @@ control registers—this bypasses ownership.
 Build Linux 6.12 arm64 defconfig with CONFIG_MODULES=y, CONFIG_DEVTMPFS=y,
 CONFIG_BLK_DEV_INITRD=y, CONFIG_RD_GZIP=y and module signing policy allowing lab
 modules; build Image and modules_prepare (full build for CONFIG_MODVERSIONS).
-Provide matching static arm64 BusyBox and cpio/gzip. Example:
+Provide matching static arm64 BusyBox. The Python newc builder adds /dev/console and /dev/null entries without root. Example:
 ```sh
 KDIR=/path/linux-build BUSYBOX=/path/busybox-arm64 SIM=1 vm/run_qemu.sh
 ```
 The script builds for the matching kernel, creates a small initramfs, uses
 stock virt QEMU, runs hello and driver tests and looks for BLEPKT_VM_PASS.
 Test-driver checks corruption, invalid inputs, bad address, unknown command,
-two independent clients, simulated timeout, signal and recovery. The signal
+two independent clients, 560 boundary encode/decode transactions, simulated timeout, signal, recovery, and unbind/rebind with a live fd. The signal
 test uses a delayed child signal; under heavily overloaded guests it may need
 timing adjustment. To explore unbind, hold an fd open, unbind via sysfs and
 verify a valid ioctl returns ENODEV; close fd then rebind. Do not use forced

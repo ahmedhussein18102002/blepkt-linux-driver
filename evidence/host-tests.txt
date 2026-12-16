@@ -1,0 +1,45 @@
+Host validation performed in the supplied workspace, 2026-12-16.
+gcc (Debian 14.2.0-19) 14.2.0
+Python 3.12.16
+git version 2.56.1
+GNU Make 4.4.1
+$ make check-host (clean build)
+mkdir -p build
+cc -O2 -g -Wall -Wextra -Werror -std=c11 -shared -fPIC -o build/libble.so model/ble_bits.c
+python3 tests/test_model.py
+test_all_channels_and_sizes (__main__.ModelTests.test_all_channels_and_sizes) ... ok
+test_invalid (__main__.ModelTests.test_invalid) ... ok
+test_spec (__main__.ModelTests.test_spec) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.352s
+
+OK
+cc -O2 -g -Wall -Wextra -Werror -std=c11 -Imodel -Iinclude -o build/test-regs tests/test_regs.c model/ble_bits.c model/reg_model.c
+./build/test-regs
+Register state, IRQ mask/ack, BUSY lock, round trip, error and abort: PASS
+cc -O2 -g -Wall -Wextra -Werror -Iinclude -o build/blepktctl tools/blepktctl.c
+cc -O2 -g -Wall -Wextra -Werror -Iinclude -Imodel -o build/test-driver tests/test_driver.c model/ble_bits.c
+python3 tests/test_rtl.py --generate-only
+Generated 728 checked transactions
+python3 tests/test_installer.py
+test_clean_install (__main__.InstallerTests.test_clean_install) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.198s
+
+OK
+python3 tests/test_initramfs.py
+test_newc (__main__.InitramfsTest.test_newc) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+OK
+bash -n vm/run_qemu.sh
+python3 -m py_compile model/ble_model.py tests/test_model.py tests/test_rtl.py qemu/install.py qemu/test_qtest.py
+$ gcc ... -fsanitize=address,undefined -o build/test-regs-san ...
+$ ASAN_OPTIONS=detect_leaks=0 ./build/test-regs-san
+Register state, IRQ mask/ack, BUSY lock, round trip, error and abort: PASS
+LeakSanitizer independently unavailable under host tracing; test uses no heap allocation.
+$ git diff --check

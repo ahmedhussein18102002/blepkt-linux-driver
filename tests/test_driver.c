@@ -12,6 +12,7 @@
 #include <unistd.h>
 #include <time.h>
 #include "blepkt_uapi.h"
+#include "ble_bits.h"
 
 static const unsigned char pdu[] = {0,3,0x42,0x4c,0x45};
 /* CRC-derived known vector computed from spec PDU + channel 37. */
@@ -43,6 +44,47 @@ static void roundtrip(int fd)
 	for (size_t i = 0; i < sizeof(j.output); i++)
 		assert(j.output[i] == 0);
 }
+static void boundaries(int fd)
+{
+	static const unsigned lengths[] = {0,1,3,4,31,255,257};
+	for (unsigned ch = 0; ch < 40; ch++) {
+		for (size_t k = 0; k < sizeof(lengths)/sizeof(lengths[0]); k++) {
+			struct blepkt_job j = {0};
+			bp_u8 expected[BP_MAX_FRAME], original[BP_MAX_PDU];
+			bp_u32 n, crc;
+			j.channel = ch;
+			j.crc_init = (0x123456u + ch * 917u) & 0xffffff;
+			j.input_len = lengths[k];
+			for (unsigned i = 0; i < j.input_len; i++)
+				original[i] = j.input[i] = (i * 31u + ch) & 255;
+			assert(bp_process(BP_ENCODE, ch, j.crc_init, j.input,
+					  j.input_len, expected, &n, &crc) == BP_OK);
+			assert(ioctl(fd, BLEPKT_IOC_RUN, &j) == 0);
+			assert(!j.error && j.crc == crc && j.output_len == n);
+			assert(!memcmp(j.output, expected, n));
+			memcpy(j.input, j.output, n);
+			j.input_len = n;
+			j.mode = BLEPKT_RX;
+			assert(ioctl(fd, BLEPKT_IOC_RUN, &j) == 0);
+			assert(!j.error && j.crc == crc && j.output_len == lengths[k]);
+			assert(!memcmp(j.output, original, lengths[k]));
+			for (size_t i = j.output_len; i < sizeof(j.output); i++)
+				assert(j.output[i] == 0);
+		}
+	}
+}
+
+static void sysfs_action(const char *action)
+{
+	char name[128];
+	int fd;
+	snprintf(name, sizeof(name), "/sys/bus/platform/drivers/blepkt/%s", action);
+	fd = open(name, O_WRONLY);
+	assert(fd >= 0);
+	assert(write(fd, "blepkt", 6) == 6);
+	close(fd);
+}
+
 static void delay(const char *s)
 {
 	int fd = open("/sys/module/blepkt/parameters/sim_delay_ms", O_WRONLY);
@@ -59,8 +101,15 @@ int main(int argc, char **argv)
 	pid_t child;
 	assert(fd >= 0);
 	roundtrip(fd);
+	boundaries(fd);
 	fill(&j);
 	j.channel = 40;
+	assert(ioctl(fd, BLEPKT_IOC_RUN, &j) == -1 && errno == EINVAL);
+	fill(&j);
+	j.input_len = 258;
+	assert(ioctl(fd, BLEPKT_IOC_RUN, &j) == -1 && errno == EINVAL);
+	fill(&j);
+	j.reserved = 1;
 	assert(ioctl(fd, BLEPKT_IOC_RUN, &j) == -1 && errno == EINVAL);
 	assert(ioctl(fd, 0, &j) == -1 && errno == ENOTTY);
 	assert(ioctl(fd, BLEPKT_IOC_RUN, NULL) == -1 && errno == EFAULT);
@@ -94,6 +143,16 @@ int main(int argc, char **argv)
 		assert(waitpid(child, &status, 0) == child);
 		delay("5");
 		roundtrip(fd);
+		sysfs_action("unbind");
+		fill(&j);
+		assert(ioctl(fd, BLEPKT_IOC_RUN, &j) == -1 && errno == ENODEV);
+		sysfs_action("bind");
+		/* Old fd must not operate the newly bound d, even if name reused. */
+		assert(ioctl(fd, BLEPKT_IOC_RUN, &j) == -1 && errno == ENODEV);
+		int reopened = open(path, O_RDWR);
+		assert(reopened >= 0);
+		roundtrip(reopened);
+		close(reopened);
 	}
 	close(fd);
 	puts("PASS: ioctl vectors, invalid arguments, concurrent clients and requested recovery tests");

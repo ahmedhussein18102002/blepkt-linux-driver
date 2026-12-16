@@ -43,7 +43,7 @@ control does not reset bus handshakes. No DMA/clock-domain crossing.
 4. Cross build:
    ```sh
    make modules ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- KDIR=/path/zynq-kernel-build
-   arm-linux-gnueabihf-gcc -static -Wall -Wextra -Werror -Iinclude tests/test_driver.c -o test-driver-arm
+   arm-linux-gnueabihf-gcc -static -Wall -Wextra -Werror -Iinclude -Imodel tests/test_driver.c model/ble_bits.c -o test-driver-arm
    ```
    Transfer module and test-driver to board, then insmod blepkt.ko sim=0;
    run ./test-driver-arm /dev/blepkt0 (no sim argument), check dmesg,

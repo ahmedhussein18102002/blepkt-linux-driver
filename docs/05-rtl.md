@@ -43,6 +43,6 @@ make test-rtl    # requires Icarus Verilog (iverilog and vvp)
 ```
 Bench independently derives expected outputs from the Python bit-level oracle;
 checks every output word, CRC, error/status, IRQ gating/ack, reset and writes
-while BUSY, 725 transactions. Add a VCD dump, look in GTKWave at index/CRC/
+while BUSY, 728 transactions. Add a VCD dump, look in GTKWave at index/CRC/
 whitener, and deliberately change a tap to localize first divergent byte.
 No claim of synthesis, timing closure, or RTL simulation until those tools run.
