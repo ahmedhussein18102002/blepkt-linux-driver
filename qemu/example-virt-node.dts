@@ -1,0 +1,20 @@
+/dts-v1/;
+/* Standalone documentation excerpt. QEMU installer generates equivalent
+ * node using the machine's actual GIC phandle; do not use as complete DTB. */
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    interrupt-parent = <&gic>;
+    gic: interrupt-controller@8000000 {
+        compatible = "arm,cortex-a15-gic";
+        interrupt-controller;
+        #interrupt-cells = <3>;
+        #address-cells = <0>;
+        reg = <0 0x08000000 0 0x10000>, <0 0x08010000 0 0x10000>;
+    };
+    blepkt@b000000 {
+        compatible = "example,blepkt-v1";
+        reg = <0 0x0b000000 0 0x1000>;
+        interrupts = <0 15 4>;
+    };
+};
